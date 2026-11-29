@@ -521,123 +521,388 @@ function SweetPotatoMascot({
 }
 
 /* ── FM 쩡이 ────────────────────────────────────────────────── */
+
+/**
+ * FM 전용 패브릭 — 원본 일러스트의 파란 꽃무늬(챙모자·스카프)와
+ * 갈색·아이보리 체크무늬(앞치마)를 이미지 파일 없이 캔버스로 그린다.
+ * 밀도(nx·ny)는 더 큰 캔버스에 같은 크기로 그린 뒤 줄여서 굽는다 —
+ * 곡면마다 UV 길이가 달라도 무늬가 늘어나거나 뭉개지지 않는다.
+ */
+const fmTextureCache = new Map<string, THREE.CanvasTexture>();
+
+function drawFabric(ctx: CanvasRenderingContext2D, kind: "floral" | "check", w: number, h: number) {
+  if (kind === "check") {
+    // 갈색·아이보리 체크무늬(gigham) — 겹치는 곳은 더 진하게
+    const cell = w / 24;
+    ctx.fillStyle = "#f6ecd6";
+    ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = "rgba(150,100,62,0.42)";
+    for (let i = 0; i < 24; i += 2) ctx.fillRect(i * cell, 0, cell, h);
+    for (let j = 0; j < 24 * (h / w); j += 2) ctx.fillRect(0, j * cell, w, cell);
+    ctx.fillStyle = "rgba(120,78,46,0.16)";
+    for (let i = 0; i < 24; i++) ctx.fillRect(i * cell, 0, 1.5, h);
+    for (let j = 0; j < 24 * (h / w); j++) ctx.fillRect(0, j * cell, w, 1.5);
+    // 원단 결
+    ctx.fillStyle = "rgba(255,255,255,0.045)";
+    for (let y = 0; y < h; y += 3) ctx.fillRect(0, y, w, 1);
+    return;
+  }
+
+  // 파란 바탕 + 흰·하늘색 꽃무늬
+  const grad = ctx.createLinearGradient(0, 0, w, h);
+  grad.addColorStop(0, "#3f80b8");
+  grad.addColorStop(0.55, "#3571a9");
+  grad.addColorStop(1, "#2d6499");
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, w, h);
+
+  let seed = 7;
+  const rand = () => {
+    seed = (seed * 1103515245 + 12345) & 0x7fffffff;
+    return seed / 0x7fffffff;
+  };
+  const flower = (x: number, y: number, r: number, petal: string, core: string) => {
+    for (let i = 0; i < 6; i++) {
+      const a = (i / 6) * Math.PI * 2 + 0.3;
+      ctx.fillStyle = petal;
+      ctx.beginPath();
+      ctx.ellipse(x + Math.cos(a) * r * 0.62, y + Math.sin(a) * r * 0.62, r * 0.52, r * 0.36, a, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.fillStyle = core;
+    ctx.beginPath();
+    ctx.arc(x, y, r * 0.3, 0, Math.PI * 2);
+    ctx.fill();
+  };
+  // 이음매가 보이지 않도록 가장자리 무늬는 반대편에도 그린다
+  const tiled = (fn: (dx: number, dy: number) => void) => {
+    for (const dx of [-w, 0, w]) for (const dy of [-h, 0, h]) fn(dx, dy);
+  };
+
+  const margin = 24;
+  const big: [number, number, number][] = [];
+  for (let i = 0; i < Math.round(16 * (w / 512) * (h / 512)); i++) {
+    big.push([rand() * w, rand() * h, 22 + rand() * 16]);
+  }
+  big.forEach(([x, y, r]) =>
+    tiled((dx, dy) => {
+      if (Math.abs(x + dx - w / 2) > w / 2 - margin || Math.abs(y + dy - h / 2) > h / 2 - margin) return;
+      flower(x + dx, y + dy, r, "rgba(247,251,255,0.94)", "#eaf3cf");
+    })
+  );
+
+  const small: [number, number, number][] = [];
+  for (let i = 0; i < Math.round(24 * (w / 512) * (h / 512)); i++) {
+    small.push([rand() * w, rand() * h, 10 + rand() * 8]);
+  }
+  small.forEach(([x, y, r]) =>
+    tiled((dx, dy) => {
+      if (Math.abs(x + dx - w / 2) > w / 2 - margin || Math.abs(y + dy - h / 2) > h / 2 - margin) return;
+      flower(x + dx, y + dy, r, "rgba(170,214,241,0.9)", "#f5f9ff");
+    })
+  );
+
+  // 잔잎
+  const leaves: [number, number, number][] = [];
+  for (let i = 0; i < Math.round(26 * (w / 512) * (h / 512)); i++) leaves.push([rand() * w, rand() * h, rand() * Math.PI]);
+  leaves.forEach(([x, y, a]) =>
+    tiled((dx, dy) => {
+      if (Math.abs(x + dx - w / 2) > w / 2 - margin || Math.abs(y + dy - h / 2) > h / 2 - margin) return;
+      ctx.fillStyle = "rgba(31,86,128,0.5)";
+      ctx.beginPath();
+      ctx.ellipse(x + dx, y + dy, 12, 4.5, a, 0, Math.PI * 2);
+      ctx.fill();
+    })
+  );
+}
+
+/** 원단 텍스처. nx·ny 는 같은 무늬를 몇 배 촘촘하게 구울지. */
+function fmFabric(kind: "floral" | "check", nx = 1, ny = 1): THREE.CanvasTexture {
+  const key = `${kind}:${nx}x${ny}`;
+  const hit = fmTextureCache.get(key);
+  if (hit) return hit;
+
+  const big = document.createElement("canvas");
+  big.width = 512 * nx;
+  big.height = 512 * ny;
+  const bctx = big.getContext("2d");
+  if (bctx) drawFabric(bctx, kind, big.width, big.height);
+
+  let image: HTMLCanvasElement = big;
+  if (nx !== 1 || ny !== 1) {
+    const small = document.createElement("canvas");
+    small.width = 512;
+    small.height = 512;
+    const sctx = small.getContext("2d");
+    if (sctx) {
+      sctx.imageSmoothingQuality = "high";
+      sctx.drawImage(big, 0, 0, 512, 512);
+      image = small;
+    }
+  }
+
+  const texture = new THREE.CanvasTexture(image);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.anisotropy = 4;
+  texture.needsUpdate = true;
+  fmTextureCache.set(key, texture);
+  return texture;
+}
+/**
+ * FM 쩡이 — 원본 일러스트(public/assets/brand/fm-jeong-i.jpg)의 3등신 피규어.
+ * 파란 꽃무늬 챙모자 + 턱 밑 스카프, 갈색 체크 앞치마, 연보라 팔토시,
+ * 까만 고무장화, 그리고 한 손에 든 작은 호미(일하는 모습).
+ * 전체 키는 NPC_NATURAL_HEIGHT.fm(1.9)에 맞춰 발바닥 y=0부터 머리끝까지 채운다.
+ */
 function FmManager({ waving, walkAxis = "x", gather = null }: { waving: boolean; walkAxis?: "x" | "z"; gather?: GatherTarget | null }) {
   const { rootRef, bodyRef, armLRef, armRRef, headRef } = useMascotMotion(waving, ["wave", "visit", "walk", "soil"], walkAxis, gather);
 
+  const hatBrimFloral = fmFabric("floral", 5, 1);
+  const hatCrownFloral = fmFabric("floral", 4, 1);
+  const scarfFloral = fmFabric("floral", 3, 1);
+  const rollFloral = fmFabric("floral", 3, 1);
+  const check = fmFabric("check");
+
+  // 챙모자 — 밀짚모자 대신 천으로 된 둥근 크라운 + 아래로 처진 챙 (버킷햇 실루엣)
+  const hatGeo = useMemo(() => {
+    const brim = new THREE.LatheGeometry(
+      [
+        new THREE.Vector2(0.235, 0.0),
+        new THREE.Vector2(0.268, -0.018),
+        new THREE.Vector2(0.298, -0.048),
+        new THREE.Vector2(0.32, -0.078),
+        new THREE.Vector2(0.33, -0.1),
+      ],
+      48
+    );
+    const crown = new THREE.LatheGeometry(
+      [
+        new THREE.Vector2(0.238, 0.0),
+        new THREE.Vector2(0.245, 0.054),
+        new THREE.Vector2(0.241, 0.104),
+        new THREE.Vector2(0.222, 0.144),
+        new THREE.Vector2(0.185, 0.177),
+        new THREE.Vector2(0.112, 0.201),
+        new THREE.Vector2(0.0, 0.21),
+      ],
+      40
+    );
+    return { brim, crown };
+  }, []);
+  useEffect(
+    () => () => {
+      hatGeo.brim.dispose();
+      hatGeo.crown.dispose();
+    },
+    [hatGeo]
+  );
+
+  // 손 흔들기 — 오른팔은 바깥·위로 들어 올려 흔들고,
+  // 왼팔은 호미를 든 채 흔들리지 않게 눌러 도구가 몸을 파고들지 않게 한다.
+  const armWrapL = useRef<THREE.Group>(null);
+  const armWrapR = useRef<THREE.Group>(null);
+  useFrame(() => {
+    if (armWrapR.current && armRRef.current) armWrapR.current.rotation.z = 0.17 - 2 * armRRef.current.rotation.z;
+    if (armWrapL.current && armLRef.current) armWrapL.current.rotation.z = -0.17 - armLRef.current.rotation.z;
+  });
+
+  const skin = "#f2c9a2";
+  const sleeve = "#b4a8dd";
+  const top = "#43406e";
+
   return (
     <group ref={rootRef}>
-    <group ref={bodyRef}>
-      <mesh position={[-0.1, 0.42, 0]} castShadow>
-        <cylinderGeometry args={[0.075, 0.07, 0.7, 10]} />
-        <meshStandardMaterial color="#3c4a5c" roughness={0.85} />
-      </mesh>
-      <mesh position={[0.1, 0.42, 0]} castShadow>
-        <cylinderGeometry args={[0.075, 0.07, 0.7, 10]} />
-        <meshStandardMaterial color="#3c4a5c" roughness={0.85} />
-      </mesh>
-      <mesh position={[-0.1, 0.06, 0.04]} castShadow>
-        <boxGeometry args={[0.16, 0.11, 0.26]} />
-        <meshStandardMaterial color="#2b2a28" roughness={0.9} />
-      </mesh>
-      <mesh position={[0.1, 0.06, 0.04]} castShadow>
-        <boxGeometry args={[0.16, 0.11, 0.26]} />
-        <meshStandardMaterial color="#2b2a28" roughness={0.9} />
-      </mesh>
+      <group ref={bodyRef}>
+        {/* ── 다리 · 까만 고무장화 ── */}
+        {[-0.115, 0.115].map((x) => (
+          <group key={x} position={[x, 0, 0]}>
+            <mesh position={[0, 0.46, 0]} castShadow>
+              <cylinderGeometry args={[0.093, 0.088, 0.32, 12]} />
+              <meshStandardMaterial color="#3b3457" roughness={0.86} />
+            </mesh>
+            {/* 장화 목 */}
+            <mesh position={[0, 0.17, 0]} castShadow>
+              <cylinderGeometry args={[0.107, 0.1, 0.34, 14]} />
+              <meshStandardMaterial color="#23242a" roughness={0.3} metalness={0.1} />
+            </mesh>
+            {/* 광택 있는 둥근 앞코 */}
+            <mesh position={[0, 0.078, 0.055]} scale={[1, 0.74, 1.36]} castShadow>
+              <sphereGeometry args={[0.107, 18, 14]} />
+              <meshStandardMaterial color="#23242a" roughness={0.26} metalness={0.1} />
+            </mesh>
+            {/* 발목 테두리 */}
+            <mesh position={[0, 0.34, 0]} rotation={[Math.PI / 2, 0, 0]}>
+              <torusGeometry args={[0.106, 0.013, 8, 18]} />
+              <meshStandardMaterial color="#2f3037" roughness={0.42} />
+            </mesh>
+          </group>
+        ))}
 
-      <mesh position={[0, 1.02, 0]} castShadow>
-        <cylinderGeometry args={[0.24, 0.29, 0.66, 16]} />
-        <meshStandardMaterial color="#5b6f9a" roughness={0.82} />
-      </mesh>
-      <mesh position={[0, 0.95, 0.22]}>
-        <boxGeometry args={[0.36, 0.5, 0.03]} />
-        <meshStandardMaterial color="#e8d9bd" roughness={0.9} />
-      </mesh>
-      <mesh position={[0, 0.72, 0.235]}>
-        <boxGeometry args={[0.36, 0.05, 0.035]} />
-        <meshStandardMaterial color="#b98d5a" roughness={0.9} />
-      </mesh>
+        {/* ── 몸통: 보라·네이비 상의 ── */}
+        <mesh position={[0, 0.66, 0]} scale={[0.97, 0.78, 0.86]} castShadow>
+          <sphereGeometry args={[0.3, 24, 18]} />
+          <meshStandardMaterial color={top} roughness={0.85} />
+        </mesh>
+        <mesh position={[0, 0.94, 0]} castShadow>
+          <cylinderGeometry args={[0.245, 0.3, 0.52, 22]} />
+          <meshStandardMaterial color={top} roughness={0.85} />
+        </mesh>
+        <mesh position={[0, 1.18, 0]} scale={[1, 0.42, 0.88]} castShadow>
+          <sphereGeometry args={[0.245, 20, 16]} />
+          <meshStandardMaterial color={top} roughness={0.85} />
+        </mesh>
 
-      <mesh position={[0, 1.36, 0]}>
-        <sphereGeometry args={[0.22, 14, 12]} />
-        <meshStandardMaterial color="#5b6f9a" roughness={0.82} />
-      </mesh>
+        {/* ── 앞치마: 갈색·아이보리 체크무늬 (치는 실루엣으로 살짝 퍼짐) ── */}
+        <mesh position={[0, 0.905, 0]} castShadow>
+          <cylinderGeometry args={[0.255, 0.35, 0.67, 34, 1, true, -1.45, 2.9]} />
+          <meshStandardMaterial map={check} roughness={0.88} side={THREE.DoubleSide} />
+        </mesh>
+        {/* 허리끈 — 앞치마 곡면을 그대로 따라가는 띠 */}
+        <mesh position={[0, 1.03, 0]}>
+          <cylinderGeometry args={[0.29, 0.29, 0.03, 34, 1, true, -1.45, 2.9]} />
+          <meshStandardMaterial color="#7c5334" roughness={0.9} side={THREE.DoubleSide} />
+        </mesh>
 
-      <group ref={armLRef} position={[-0.26, 1.32, 0]}>
-        <mesh position={[0, -0.24, 0]} castShadow>
-          <cylinderGeometry args={[0.06, 0.055, 0.48, 10]} />
-          <meshStandardMaterial color="#5b6f9a" roughness={0.85} />
+        {/* ── 팔: 연보라 팔토시 + 손목 고무줄 주름 + 살구색 손 ── */}
+        <group ref={armLRef} position={[-0.275, 1.14, 0]}>
+          <group ref={armWrapL}>
+            <mesh castShadow>
+              <sphereGeometry args={[0.068, 14, 12]} />
+              <meshStandardMaterial color={sleeve} roughness={0.86} />
+            </mesh>
+            <mesh position={[0, -0.21, 0]} castShadow>
+              <cylinderGeometry args={[0.06, 0.054, 0.42, 12]} />
+              <meshStandardMaterial color={sleeve} roughness={0.86} />
+            </mesh>
+            <mesh position={[0, -0.355, 0]} rotation={[Math.PI / 2, 0, 0]}>
+              <torusGeometry args={[0.055, 0.011, 8, 16]} />
+              <meshStandardMaterial color="#a295cf" roughness={0.8} />
+            </mesh>
+            <mesh position={[0, -0.388, 0]} rotation={[Math.PI / 2, 0, 0]}>
+              <torusGeometry args={[0.052, 0.011, 8, 16]} />
+              <meshStandardMaterial color="#a295cf" roughness={0.8} />
+            </mesh>
+            <mesh position={[0, -0.448, 0.012]} scale={[0.06, 0.07, 0.056]}>
+              <sphereGeometry args={[1, 14, 12]} />
+              <meshStandardMaterial color={skin} roughness={0.68} />
+            </mesh>
+
+            {/* 작은 밭일용 호미 — 나무 자루 + 쇠 날 (왼손에 가볍게) */}
+            <group position={[0, -0.45, 0.03]} rotation={[0.62, 0.12, -0.16]}>
+              <mesh position={[0, -0.14, 0]} castShadow>
+                <cylinderGeometry args={[0.021, 0.024, 0.44, 8]} />
+                <meshStandardMaterial color="#b07c45" roughness={0.75} />
+              </mesh>
+              <mesh position={[0, 0.088, 0]}>
+                <sphereGeometry args={[0.027, 10, 8]} />
+                <meshStandardMaterial color="#8f6134" roughness={0.85} />
+              </mesh>
+              {/* 쇠 날 — 자루 끝에서 앞으로 뻗은 호미 날 */}
+              <mesh position={[0, -0.35, 0.004]} rotation={[0.35, 0, 0]}>
+                <cylinderGeometry args={[0.03, 0.026, 0.06, 8]} />
+                <meshStandardMaterial color="#8d949b" metalness={0.5} roughness={0.45} />
+              </mesh>
+              <mesh position={[0, -0.352, 0.072]} rotation={[0.32, 0, 0]} castShadow>
+                <boxGeometry args={[0.08, 0.014, 0.145]} />
+                <meshStandardMaterial color="#a9b2ba" metalness={0.5} roughness={0.4} />
+              </mesh>
+              <mesh position={[0, -0.343, 0.157]} rotation={[0.32, 0, 0]}>
+                <boxGeometry args={[0.052, 0.013, 0.05]} />
+                <meshStandardMaterial color="#a9b2ba" metalness={0.5} roughness={0.4} />
+              </mesh>
+            </group>
+          </group>
+        </group>
+
+        <group ref={armRRef} position={[0.275, 1.14, 0]}>
+          <group ref={armWrapR}>
+            <mesh castShadow>
+              <sphereGeometry args={[0.068, 14, 12]} />
+              <meshStandardMaterial color={sleeve} roughness={0.86} />
+            </mesh>
+            <mesh position={[0, -0.21, 0]} castShadow>
+              <cylinderGeometry args={[0.06, 0.054, 0.42, 12]} />
+              <meshStandardMaterial color={sleeve} roughness={0.86} />
+            </mesh>
+            <mesh position={[0, -0.355, 0]} rotation={[Math.PI / 2, 0, 0]}>
+              <torusGeometry args={[0.055, 0.011, 8, 16]} />
+              <meshStandardMaterial color="#a295cf" roughness={0.8} />
+            </mesh>
+            <mesh position={[0, -0.388, 0]} rotation={[Math.PI / 2, 0, 0]}>
+              <torusGeometry args={[0.052, 0.011, 8, 16]} />
+              <meshStandardMaterial color="#a295cf" roughness={0.8} />
+            </mesh>
+            <mesh position={[0, -0.448, 0.012]} scale={[0.06, 0.07, 0.056]}>
+              <sphereGeometry args={[1, 14, 12]} />
+              <meshStandardMaterial color={skin} roughness={0.68} />
+            </mesh>
+          </group>
+        </group>
+
+        {/* ── 턱 밑 스카프 (파란 꽃무늬) ── */}
+        <mesh position={[0, 1.3, 0]}>
+          <cylinderGeometry args={[0.148, 0.163, 0.125, 22, 1, true]} />
+          <meshStandardMaterial map={scarfFloral} roughness={0.88} side={THREE.DoubleSide} />
         </mesh>
-        <mesh position={[0, -0.5, 0]}>
-          <sphereGeometry args={[0.06, 10, 8]} />
-          <meshStandardMaterial color="#f0c69c" roughness={0.7} />
+        <mesh position={[0, 1.358, 0]} rotation={[Math.PI / 2, 0, 0]}>
+          <torusGeometry args={[0.146, 0.023, 8, 24]} />
+          <meshStandardMaterial map={rollFloral} roughness={0.88} />
         </mesh>
-        <mesh position={[0, -0.64, 0.07]} rotation={[Math.PI / 2, 0, 0]}>
-          <torusGeometry args={[0.11, 0.028, 8, 16, Math.PI]} />
-          <meshStandardMaterial color="#a87a42" roughness={0.85} />
-        </mesh>
-        <mesh position={[0, -0.7, 0.07]} scale={[0.12, 0.08, 0.1]}>
+        {/* 앞쪽 리본 매듭 + 두 갈래 자락 */}
+        <mesh position={[0, 1.252, 0.148]} scale={[0.042, 0.034, 0.028]}>
           <sphereGeometry args={[1, 12, 10]} />
-          <meshStandardMaterial color="#8a5f2f" roughness={0.9} />
+          <meshStandardMaterial map={scarfFloral} roughness={0.88} />
         </mesh>
+        {[-1, 1].map((dir) => (
+          <mesh key={`loop${dir}`} position={[dir * 0.052, 1.262, 0.142]} rotation={[0, 0, dir * 0.5]} scale={[0.038, 0.022, 0.02]}>
+            <sphereGeometry args={[1, 12, 10]} />
+            <meshStandardMaterial map={scarfFloral} roughness={0.88} />
+          </mesh>
+        ))}
+        {[-1, 1].map((dir) => (
+          <mesh key={dir} position={[dir * 0.056, 1.185, 0.19]} rotation={[-0.3, 0, dir * 0.38]}>
+            <boxGeometry args={[0.055, 0.13, 0.011]} />
+            <meshStandardMaterial map={scarfFloral} roughness={0.88} side={THREE.DoubleSide} />
+          </mesh>
+        ))}
+
+        {/* ── 머리: 갈색 가르마 단발 + 얼굴 데칼 + 꽃무늬 챙모자 ── */}
+        <group ref={headRef} position={[0, 1.55, 0]}>
+          <mesh castShadow scale={[1, 0.99, 0.965]}>
+            <sphereGeometry args={[0.255, 24, 20]} />
+            <meshStandardMaterial color={skin} roughness={0.66} />
+          </mesh>
+          {/* 단발 헤어 — 뒷머리를 감싸고 얼굴만 열어 둔다 */}
+          <mesh castShadow>
+            <sphereGeometry args={[0.263, 28, 20, Math.PI * 0.72, Math.PI * 1.56, 0, Math.PI * 0.7]} />
+            <meshStandardMaterial color="#5a3a26" roughness={0.82} side={THREE.DoubleSide} />
+          </mesh>
+          {/* 볼을 감싸는 옆머리 — 헤어 껍질의 열린 가장자리를 부드럽게 덮는다 */}
+          {[-1, 1].map((dir) => (
+            <mesh key={dir} position={[dir * 0.205, -0.035, 0.128]} rotation={[0, 0, dir * 0.16]} scale={[0.058, 0.135, 0.085]}>
+              <sphereGeometry args={[1, 12, 10]} />
+              <meshStandardMaterial color="#5a3a26" roughness={0.82} />
+            </mesh>
+          ))}
+          {/* 얼굴 — 부드러운 눈썹·초롱한 눈·볼터치·치아 미소 */}
+          <FaceDecal style="fm" position={[0, 0, 0]} radii={[0.255, 0.25, 0.245]} size={0.38} lift={0.006} />
+
+          {/* 꽃무늬 챙모자 — 이마가 가리지 않도록 살짝 뒤로 젖혀 쓴다 */}
+          <group position={[0, 0.14, 0]} rotation={[-0.15, 0, 0]}>
+            <mesh geometry={hatGeo.brim} castShadow>
+              <meshStandardMaterial map={hatBrimFloral} roughness={0.92} side={THREE.DoubleSide} />
+            </mesh>
+            <mesh geometry={hatGeo.crown} castShadow>
+              <meshStandardMaterial map={hatCrownFloral} roughness={0.92} />
+            </mesh>
+            {/* 챙 끝 말림 — 종이처럼 얇아 보이지 않게 */}
+            <mesh position={[0, -0.099, 0]} rotation={[Math.PI / 2, 0, 0]}>
+              <torusGeometry args={[0.329, 0.011, 6, 40]} />
+              <meshStandardMaterial map={hatBrimFloral} roughness={0.92} />
+            </mesh>
+          </group>
+        </group>
       </group>
-
-      <group ref={armRRef} position={[0.26, 1.32, 0]}>
-        <mesh position={[0, -0.24, 0]} castShadow>
-          <cylinderGeometry args={[0.06, 0.055, 0.48, 10]} />
-          <meshStandardMaterial color="#5b6f9a" roughness={0.85} />
-        </mesh>
-        <mesh position={[0, -0.5, 0]}>
-          <sphereGeometry args={[0.06, 10, 8]} />
-          <meshStandardMaterial color="#f0c69c" roughness={0.7} />
-        </mesh>
-      </group>
-
-      <mesh position={[0, 1.46, 0]}>
-        <cylinderGeometry args={[0.075, 0.085, 0.1, 8]} />
-        <meshStandardMaterial color="#f0c69c" roughness={0.7} />
-      </mesh>
-
-      <group ref={headRef}>
-        <mesh position={[0, 1.62, 0]} castShadow>
-          <sphereGeometry args={[0.18, 20, 16]} />
-          <meshStandardMaterial color="#f2cba3" roughness={0.66} />
-        </mesh>
-        <mesh position={[-0.065, 1.64, 0.155]}>
-          <sphereGeometry args={[0.024, 10, 8]} />
-          <meshStandardMaterial color="#2b2622" />
-        </mesh>
-        <mesh position={[0.065, 1.64, 0.155]}>
-          <sphereGeometry args={[0.024, 10, 8]} />
-          <meshStandardMaterial color="#2b2622" />
-        </mesh>
-        <mesh position={[-0.13, 1.58, 0.13]} rotation={[0, 0.5, 0]}>
-          <circleGeometry args={[0.045, 12]} />
-          <meshStandardMaterial color="#e89b93" roughness={0.9} />
-        </mesh>
-        <mesh position={[0.13, 1.58, 0.13]} rotation={[0, -0.5, 0]}>
-          <circleGeometry args={[0.045, 12]} />
-          <meshStandardMaterial color="#e89b93" roughness={0.9} />
-        </mesh>
-        <mesh position={[0, 1.57, 0.165]} rotation={[0, 0, Math.PI]}>
-          <torusGeometry args={[0.032, 0.009, 6, 14, Math.PI]} />
-          <meshStandardMaterial color="#9c5a4a" roughness={0.7} />
-        </mesh>
-
-        {/* 꽃무늬 챙모자 */}
-        <mesh position={[0, 1.74, 0]} castShadow>
-          <cylinderGeometry args={[0.36, 0.36, 0.03, 22]} />
-          <meshStandardMaterial color="#4a7ea8" roughness={0.85} />
-        </mesh>
-        <mesh position={[0, 1.81, 0]} castShadow>
-          <cylinderGeometry args={[0.17, 0.19, 0.14, 18]} />
-          <meshStandardMaterial color="#4a7ea8" roughness={0.85} />
-        </mesh>
-        <mesh position={[0, 1.755, 0]}>
-          <cylinderGeometry args={[0.195, 0.195, 0.035, 18]} />
-          <meshStandardMaterial color="#e9e2cf" roughness={0.9} />
-        </mesh>
-      </group>
-    </group>
     </group>
   );
 }
