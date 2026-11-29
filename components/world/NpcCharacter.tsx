@@ -754,12 +754,12 @@ function FmManager({ waving, walkAxis = "x", gather = null }: { waving: boolean;
 
         {/* ── 앞치마: 갈색·아이보리 체크무늬 (치는 실루엣으로 살짝 퍼짐) ── */}
         <mesh position={[0, 0.905, 0]} castShadow>
-          <cylinderGeometry args={[0.255, 0.35, 0.67, 34, 1, true, -1.45, 2.9]} />
+          <cylinderGeometry args={[0.251, 0.35, 0.67, 34, 1, true, -1.35, 2.7]} />
           <meshStandardMaterial map={check} roughness={0.88} side={THREE.DoubleSide} />
         </mesh>
         {/* 허리끈 — 앞치마 곡면을 그대로 따라가는 띠 */}
         <mesh position={[0, 1.03, 0]}>
-          <cylinderGeometry args={[0.29, 0.29, 0.03, 34, 1, true, -1.45, 2.9]} />
+          <cylinderGeometry args={[0.29, 0.29, 0.03, 34, 1, true, -1.35, 2.7]} />
           <meshStandardMaterial color="#7c5334" roughness={0.9} side={THREE.DoubleSide} />
         </mesh>
 
@@ -874,12 +874,12 @@ function FmManager({ waving, walkAxis = "x", gather = null }: { waving: boolean;
           </mesh>
           {/* 단발 헤어 — 뒷머리를 감싸고 얼굴만 열어 둔다 */}
           <mesh castShadow>
-            <sphereGeometry args={[0.263, 28, 20, Math.PI * 0.72, Math.PI * 1.56, 0, Math.PI * 0.7]} />
+            <sphereGeometry args={[0.263, 28, 20, Math.PI * 0.72, Math.PI * 1.56, 0, Math.PI * 0.78]} />
             <meshStandardMaterial color="#5a3a26" roughness={0.82} side={THREE.DoubleSide} />
           </mesh>
           {/* 볼을 감싸는 옆머리 — 헤어 껍질의 열린 가장자리를 부드럽게 덮는다 */}
           {[-1, 1].map((dir) => (
-            <mesh key={dir} position={[dir * 0.205, -0.035, 0.128]} rotation={[0, 0, dir * 0.16]} scale={[0.058, 0.135, 0.085]}>
+            <mesh key={dir} position={[dir * 0.219, -0.035, 0.095]} rotation={[0, 0, dir * 0.16]} scale={[0.052, 0.132, 0.08]}>
               <sphereGeometry args={[1, 12, 10]} />
               <meshStandardMaterial color="#5a3a26" roughness={0.82} />
             </mesh>
