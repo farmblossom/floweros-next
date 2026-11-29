@@ -79,9 +79,11 @@ export default function NpcFigure({
    * 감자·고구마 지기들은 지금까지의 비율 그대로 둔다.
    */
   const tallFigure = kind === "fm";
-  const hintY = tallFigure ? height + 0.12 : height * 0.72;
-  const nameY = tallFigure ? height + 0.46 : height + 0.2;
-  const bubbleY = tallFigure ? height + 1.12 : height + 0.95;
+  // 값은 월드 단위이고 라벨은 화면 크기가 고정이라, 추적 카메라(방문자 뒤 6.6)에서
+  // FM까지 ≈10m 떨 때도 모자 위로 20px 이상 뜨도록 잡았다.
+  const hintY = tallFigure ? height + 0.3 : height * 0.72;
+  const nameY = tallFigure ? height + 0.72 : height + 0.2;
+  const bubbleY = tallFigure ? height + 1.45 : height + 0.95;
 
   const gather = useMemo(() => {
     if (!gatherTo) return null;
