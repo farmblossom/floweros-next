@@ -117,7 +117,8 @@ export const FARM_NPCS: Record<FarmId, FarmNpc[]> = {
       role: "총괄 농장관리자",
       textureUrl: `${CHARS}/fm-jjeongi.png`,
       xz: [-11.2, 6.6],
-      height: 0.95,
+      // 사람 키 — 방문객 성인 아바타(밀짚모자 끝 1.68, 남성 1.73)와 같거나 살짝 크게
+      height: 1.76,
       greetRadius: 3.6,
       accent: "#2f5d7c",
       lines: [
@@ -224,7 +225,8 @@ export const FARM_NPCS: Record<FarmId, FarmNpc[]> = {
       textureUrl: `${CHARS}/fm-jjeongi.png`,
       xz: [-2.2, 11.2],
       walkAxis: "x",
-      height: 0.95,
+      // 사람 키 — 방문객 성인 아바타(밀짚모자 끝 1.68, 남성 1.73)와 같거나 살짝 크게
+      height: 1.76,
       greetRadius: 3.6,
       accent: "#2f5d7c",
       lines: [

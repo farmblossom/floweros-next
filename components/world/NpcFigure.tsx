@@ -72,6 +72,17 @@ export default function NpcFigure({
   const scale = height / NPC_NATURAL_HEIGHT[kind];
   const width = Math.max(1, height * 0.62);
 
+  /**
+   * 머리 위 라벨 높이.
+   * FM 쩡이는 방문객과 같은 사람 키로 그려서 키(height)가 곧 모자 끝이다 —
+   * 이름표·근접 안내가 얼굴과 모자를 가리지 않도록 모자 위로 올려 띄운다.
+   * 감자·고구마 지기들은 지금까지의 비율 그대로 둔다.
+   */
+  const tallFigure = kind === "fm";
+  const hintY = tallFigure ? height + 0.12 : height * 0.72;
+  const nameY = tallFigure ? height + 0.46 : height + 0.2;
+  const bubbleY = tallFigure ? height + 1.12 : height + 0.95;
+
   const gather = useMemo(() => {
     if (!gatherTo) return null;
     // 캐릭터 그룹은 scale 만큼 축소돼 있으므로 이동량을 그만큼 키워 준다
@@ -141,7 +152,7 @@ export default function NpcFigure({
 
       {/* 이름 · 역할 — 작은 칩, 3D 클릭을 막지 않음 */}
       {showName ? (
-        <Html position={[0, height + 0.2, 0]} center pointerEvents="none" zIndexRange={[8, 20]}>
+        <Html position={[0, nameY, 0]} center pointerEvents="none" zIndexRange={[8, 20]}>
           <div
             style={{
               display: "flex",
@@ -187,7 +198,7 @@ export default function NpcFigure({
 
       {/* 근접 안내 */}
       {hint ? (
-        <Html position={[0, height * 0.72, 0]} center pointerEvents="none" zIndexRange={[6, 18]}>
+        <Html position={[0, hintY, 0]} center pointerEvents="none" zIndexRange={[6, 18]}>
           <div
             style={{
               background: "rgba(255,255,255,0.9)",
@@ -208,7 +219,7 @@ export default function NpcFigure({
 
       {/* 대사 말풍선 — 원본 일러스트 썸네일 함께 */}
       {active ? (
-        <Html position={[0, height + 0.95, 0]} center pointerEvents="none" zIndexRange={[9, 22]}>
+        <Html position={[0, bubbleY, 0]} center pointerEvents="none" zIndexRange={[9, 22]}>
           <div
             style={{
               background: "rgba(255,255,255,0.97)",
