@@ -697,8 +697,8 @@ function FmManager({ waving, walkAxis = "x", gather = null }: { waving: boolean;
     [hatGeo]
   );
 
-  // 손 흔들기 — 오른팔은 바깥·위로 들어 올려 흔들고,
-  // 왼팔은 호미를 든 채 흔들리지 않게 눌러 도구가 몸을 파고들지 않게 한다.
+  // 손 흔들기 — 호미를 든 오른팔은 흔들리지 않게 눌러 도구가 몸을 파고들지 않게 하고,
+  // 반대쪽(왼팔)을 바깥·위로 들어 올려 흔든다.
   const armWrapL = useRef<THREE.Group>(null);
   const armWrapR = useRef<THREE.Group>(null);
   useFrame(() => {
@@ -787,7 +787,7 @@ function FmManager({ waving, walkAxis = "x", gather = null }: { waving: boolean;
               <meshStandardMaterial color={skin} roughness={0.68} />
             </mesh>
 
-            {/* 작은 밭일용 호미 — 나무 자루 + 쇠 날 (왼손에 가볍게) */}
+            {/* 작은 밭일용 호미 — 나무 자루 + 쇠 날 (오른손에 가볍게) */}
             <group position={[0, -0.45, 0.03]} rotation={[0.62, 0.12, -0.16]}>
               <mesh position={[0, -0.14, 0]} castShadow>
                 <cylinderGeometry args={[0.021, 0.024, 0.44, 8]} />
