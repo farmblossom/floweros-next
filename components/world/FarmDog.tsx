@@ -1,10 +1,14 @@
 "use client";
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Html } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
 import type { ThreeEvent } from "@react-three/fiber";
 import * as THREE from "three";
 import type { PlayerPosition } from "./terrain";
+import { playDogBark } from "@/lib/dog-bark";
+
+/** 클릭할 때마다 돌아가며 띄우는 짖는 소리 말풍선 */
+const BARKS = ["왈왈!", "멍멍!", "반가워멍!", "왈! 왈!", "멍멍멍!", "왈왈왈!"];
 
 /** 기둥 2개 사이 와이어(트롤리 라인) — 개는 목줄이 연결된 trolley 를 따라 왕복한다 */
 export interface TrolleyLine {
@@ -57,6 +61,7 @@ export default function FarmDog({
 }: FarmDogProps) {
   const [lineIdx, setLineIdx] = useState(0);
   const [hint, setHint] = useState(false);
+  const [bark, setBark] = useState<{ key: number; text: string } | null>(null);
   const active = activeId === id;
 
   const rootRef = useRef<THREE.Group>(null);
@@ -64,6 +69,18 @@ export default function FarmDog({
   const legRefs = useRef<(THREE.Group | null)[]>([]);
   const tailRef = useRef<THREE.Group>(null);
   const leashGeomRef = useRef<THREE.BufferGeometry>(null);
+  // 클릭 반응 — 폴짝 뛰기·꼬리 흔들기·말풍선
+  const barkIdxRef = useRef(Math.floor(Math.random() * BARKS.length));
+  const barkTimerRef = useRef<number | null>(null);
+  const hopRef = useRef(0);
+  const wagRef = useRef(0);
+
+  useEffect(() => {
+    return () => {
+      if (barkTimerRef.current) window.clearTimeout(barkTimerRef.current);
+      document.body.style.cursor = "";
+    };
+  }, []);
 
   const wireHeight = line.height ?? 2.5;
   const A = useMemo(() => new THREE.Vector3(line.from[0], 0, line.from[1]), [line]);
@@ -131,7 +148,17 @@ export default function FarmDog({
     }
 
     posRef.current.copy(A).lerp(B, tRef.current);
-    root.position.set(posRef.current.x, 0, posRef.current.z);
+
+    // 클릭 반응 — 살짝 폴짝 뛰기 (0.7초)
+    let hopY = 0;
+    if (hopRef.current > 0) {
+      hopRef.current = Math.max(0, hopRef.current - dt);
+      const p = 1 - hopRef.current / 0.7;
+      hopY = Math.sin(Math.PI * Math.min(1, p)) * 0.38 * size;
+    }
+    if (wagRef.current > 0) wagRef.current = Math.max(0, wagRef.current - dt);
+
+    root.position.set(posRef.current.x, hopY, posRef.current.z);
 
     // 진행 방향으로 몸 돌리기
     const heading = Math.atan2(dirV.x * dirRef.current, dirV.z * dirRef.current);
@@ -146,8 +173,11 @@ export default function FarmDog({
     });
 
     if (tailRef.current) {
-      tailRef.current.rotation.z = Math.sin(state.clock.elapsedTime * (timid ? 3 : 7)) * (timid ? 0.18 : 0.4);
-      tailRef.current.rotation.x = timid ? 0.9 : 0.4;
+      const excited = wagRef.current > 0;
+      const wagSpeed = (timid ? 3 : 7) * (excited ? 2.6 : 1);
+      const wagSize = (timid ? 0.18 : 0.4) * (excited ? 1.7 : 1);
+      tailRef.current.rotation.z = Math.sin(state.clock.elapsedTime * wagSpeed) * wagSize;
+      tailRef.current.rotation.x = (timid ? 0.9 : 0.4) - (excited ? 0.25 : 0);
     }
 
     // trolley 위치 = 와이어 위, 개 머리 바로 위
@@ -185,6 +215,18 @@ export default function FarmDog({
     }
   });
 
+  /** 눌렀을 때 반응 — "왈왈!/멍멍!" 말풍선 + 폴짝 + 짖는 소리 */
+  const reactBark = () => {
+    const text = BARKS[barkIdxRef.current % BARKS.length];
+    barkIdxRef.current += 1;
+    setBark({ key: Date.now(), text });
+    hopRef.current = 0.7;
+    wagRef.current = 1.8;
+    if (barkTimerRef.current) window.clearTimeout(barkTimerRef.current);
+    barkTimerRef.current = window.setTimeout(() => setBark(null), 2200);
+    playDogBark();
+  };
+
   const handleClick = (e: ThreeEvent<MouseEvent>) => {
     e.stopPropagation();
     if (!active) {
@@ -200,6 +242,16 @@ export default function FarmDog({
       }
     }
     setHint(false);
+    reactBark();
+  };
+
+  // 커서를 손가락으로 — 눌러서 인사할 수 있는 장난감임을 알린다
+  const handleOver = (e: ThreeEvent<PointerEvent>) => {
+    e.stopPropagation();
+    document.body.style.cursor = "pointer";
+  };
+  const handleOut = () => {
+    document.body.style.cursor = "";
   };
 
   const s = size;
@@ -267,7 +319,12 @@ export default function FarmDog({
       </line>
 
       <group ref={rootRef} position={[A.x, 0, A.z]}>
-        <group scale={[s, s, s]} onClick={handleClick}>
+        <group
+          scale={[s, s, s]}
+          onClick={handleClick}
+          onPointerOver={handleOver}
+          onPointerOut={handleOut}
+        >
           {/* 그림자 */}
           <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.02, 0]}>
             <circleGeometry args={[0.62, 16]} />
@@ -384,6 +441,35 @@ export default function FarmDog({
             </span>
           </div>
         </Html>
+
+        {bark ? (
+          <Html
+            key={bark.key}
+            position={[0, 2.15 * s, 0]}
+            center
+            pointerEvents="none"
+            zIndexRange={[9, 22]}
+          >
+            <div
+              className="animate-bounce"
+              style={{
+                background: "#fffdf5",
+                border: `2px solid ${accent}`,
+                borderRadius: 12,
+                padding: "3px 10px 4px",
+                fontSize: 13,
+                fontWeight: 800,
+                color: "#2b241c",
+                whiteSpace: "nowrap",
+                boxShadow: "0 3px 10px rgba(0,0,0,0.22)",
+                pointerEvents: "none",
+                fontFamily: "system-ui, -apple-system, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif",
+              }}
+            >
+              🐾 {bark.text}
+            </div>
+          </Html>
+        ) : null}
 
         {active ? (
           <Html position={[0, 1.9 * s, 0]} center pointerEvents="none" zIndexRange={[8, 20]}>
