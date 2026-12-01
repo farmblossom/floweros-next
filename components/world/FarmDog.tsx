@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent } from "react";
 import { Html } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
 import type { ThreeEvent } from "@react-three/fiber";
@@ -227,8 +227,8 @@ export default function FarmDog({
     playDogBark();
   };
 
-  const handleClick = (e: ThreeEvent<MouseEvent>) => {
-    e.stopPropagation();
+  /** 말풍선 대사 진행 — 3D 몸통과 이름표가 함께 쓴다 */
+  const advanceTalk = () => {
     if (!active) {
       onTalk(id);
       setLineIdx(0);
@@ -242,6 +242,18 @@ export default function FarmDog({
       }
     }
     setHint(false);
+  };
+
+  const handleClick = (e: ThreeEvent<MouseEvent>) => {
+    e.stopPropagation();
+    advanceTalk();
+    reactBark();
+  };
+
+  /** 이름표를 눌러도 같은 반응 — 밭 전체가 보이는 화면에선 이름표가 강아지를 덮고 있다 */
+  const handleLabelClick = (e: ReactMouseEvent<HTMLDivElement>) => {
+    e.stopPropagation();
+    advanceTalk();
     reactBark();
   };
 
@@ -415,14 +427,18 @@ export default function FarmDog({
           </group>
         </group>
 
-        <Html position={[0, 1.35 * s, 0]} center pointerEvents="none" zIndexRange={[6, 16]} style={{ pointerEvents: "none" }}>
+        <Html position={[0, 1.35 * s, 0]} center zIndexRange={[6, 16]}>
           <div
+            onClick={handleLabelClick}
+            role="button"
+            aria-label={`${name} 쓰다듬기`}
             style={{
               display: "flex",
               flexDirection: "column",
               alignItems: "center",
               gap: 1,
-              pointerEvents: "none",
+              pointerEvents: "auto",
+              cursor: "pointer",
               whiteSpace: "nowrap",
               fontFamily: "system-ui, -apple-system, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif",
             }}
