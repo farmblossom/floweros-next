@@ -472,23 +472,26 @@ export default function FarmDog({
             zIndexRange={[9, 22]}
             style={{ pointerEvents: "none" }}
           >
-            <div
-              className="animate-bounce"
-              style={{
-                background: "#fffdf5",
-                border: `2px solid ${accent}`,
-                borderRadius: 12,
-                padding: "3px 10px 4px",
-                fontSize: 13,
-                fontWeight: 800,
-                color: "#2b241c",
-                whiteSpace: "nowrap",
-                boxShadow: "0 3px 10px rgba(0,0,0,0.22)",
-                pointerEvents: "none",
-                fontFamily: "system-ui, -apple-system, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif",
-              }}
-            >
-              🐾 {bark.text}
+            {/* 이름표·대사창 위로 띄운다 — 밭 전체가 보이는 화면에선 그것들이 강아지를 덮는다 */}
+            <div style={{ transform: "translateY(-58px)", pointerEvents: "none" }}>
+              <div
+                className="animate-bounce"
+                style={{
+                  background: "#fffdf5",
+                  border: `2px solid ${accent}`,
+                  borderRadius: 12,
+                  padding: "3px 10px 4px",
+                  fontSize: 13,
+                  fontWeight: 800,
+                  color: "#2b241c",
+                  whiteSpace: "nowrap",
+                  boxShadow: "0 3px 10px rgba(0,0,0,0.22)",
+                  pointerEvents: "none",
+                  fontFamily: "system-ui, -apple-system, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif",
+                }}
+              >
+                🐾 {bark.text}
+              </div>
             </div>
           </Html>
         ) : null}
