@@ -74,6 +74,51 @@ function parseSeoulTime(value: string | null | undefined): Date | null {
   return Number.isNaN(d.getTime()) ? null : d;
 }
 
+const KST_OFFSET_MS = 9 * 60 * 60 * 1000;
+
+/** 같은 한국 날짜인지 — 하루 지난 일출·일몰 시각을 오늘 것으로 쓰지 않게 */
+function sameKstDay(a: Date, b: Date): boolean {
+  return Math.floor((a.getTime() + KST_OFFSET_MS) / 86400000) === Math.floor((b.getTime() + KST_OFFSET_MS) / 86400000);
+}
+
+/** 오늘 자 일출·일몰 — 응답이 이전 날짜에 머물렀으면 null */
+function todaySunTimes(
+  now: Date,
+  sunrise: string | null,
+  sunset: string | null
+): { rise: Date; set: Date } | null {
+  const rise = parseSeoulTime(sunrise);
+  const set = parseSeoulTime(sunset);
+  if (!rise || !set) return null;
+  if (!sameKstDay(rise, now) || !sameKstDay(set, now)) return null;
+  return { rise, set };
+}
+
+/**
+ * 지금이 실제로 낮인지 — Open-Meteo `cur.is_day`(관측 시점 값)에 기대지 않고
+ * 현재 시각과 일출·일몰 시각을 직접 비교한다.
+ * 일출·일몰이 없거나 하루 지난 값이면 해의 고도로 판정하고,
+ * 그것도 불가능할 때만 서버가 준 isDay 로 되돌아간다.
+ */
+export function isDaylightNow(
+  now: Date,
+  sunrise: string | null,
+  sunset: string | null,
+  fallback: boolean
+): boolean {
+  const times = todaySunTimes(now, sunrise, sunset);
+  if (times) return now.getTime() >= times.rise.getTime() && now.getTime() <= times.set.getTime();
+  // 응답이 어제 값에 머물렀거나 일출·일몰이 없으면 해 고도로 (낮이면 고도 > 0)
+  return solarDaylight(now, fallback);
+}
+
+/** 해의 고도로 낮/밤 판정 — 외부 응답이 낡았을 때의 최종 기준 */
+export function solarDaylight(now: Date, fallback: boolean = true): boolean {
+  const { elevation } = solarPosition(now);
+  if (!Number.isFinite(elevation)) return fallback;
+  return elevation > 0.5;
+}
+
 /** 한국 시각 + 일출·일몰로 낮/노을/밤/새벽 판정 */
 export function resolvePhase(
   now: Date,
@@ -81,19 +126,39 @@ export function resolvePhase(
   sunset: string | null,
   isDay: boolean
 ): DayPhase {
-  const rise = parseSeoulTime(sunrise);
-  const set = parseSeoulTime(sunset);
+  const times = todaySunTimes(now, sunrise, sunset);
   const t = now.getTime();
 
-  if (set) {
-    const setT = set.getTime();
+  if (times) {
+    const setT = times.set.getTime();
     if (t >= setT - 45 * 60 * 1000 && t <= setT + 25 * 60 * 1000) return "sunset";
-  }
-  if (rise) {
-    const riseT = rise.getTime();
+    const riseT = times.rise.getTime();
     if (t >= riseT - 30 * 60 * 1000 && t <= riseT + 60 * 60 * 1000) return "dawn";
   }
-  return isDay ? "day" : "night";
+
+  // 관측값 is_day 대신 현재 시각 기준 — 일출~일몰 사이면 낮
+  return isDaylightNow(now, sunrise, sunset, isDay) ? "day" : "night";
+}
+
+/**
+ * 날씨 응답을 지금 시각 기준으로 다시 판정 — CDN/브라우저에 남은 오래된 응답이
+ * 밤 아이콘·밤 화면을 붙잡지 않게 클라이언트에서도 쓴다.
+ */
+export function withLivePhase(w: WeatherNow, now: Date = new Date()): WeatherNow {
+  if (w.source !== "open-meteo") return w;
+  const actualIsDay = isDaylightNow(now, w.sunrise, w.sunset, w.isDay);
+  const phase = resolvePhase(now, w.sunrise, w.sunset, actualIsDay);
+  const { kind, label, icon } = describeWeatherCode(w.weatherCode, actualIsDay);
+  if (actualIsDay === w.isDay && phase === w.phase && icon === w.icon) return w;
+  return {
+    ...w,
+    isDay: actualIsDay,
+    kind,
+    label,
+    icon,
+    phase,
+    phaseLabel: PHASE_LABEL[phase],
+  };
 }
 
 function unavailableWeather(): WeatherNow {
@@ -134,11 +199,12 @@ interface OpenMeteoResponse {
   daily?: { sunrise?: string[]; sunset?: string[] };
 }
 
-/** 서버에서 호출. 10분 캐시, 실패해도 화면이 깨지지 않도록 안전한 기본값 반환 */
+/** 서버에서 호출. 3분 캐시, 실패해도 화면이 깨지지 않도록 안전한 기본값 반환 */
 export async function getMilyangWeather(): Promise<WeatherNow> {
   try {
     const res = await fetch(WEATHER_URL, {
-      next: { revalidate: 600 },
+      // 하루 지난 관측값이 캐시에 붙잡히는 일을 막는다 — CDN 캐시(3분)만 쓴다
+      cache: "no-store",
       headers: { accept: "application/json" },
     });
     if (!res.ok) return unavailableWeather();
@@ -147,12 +213,15 @@ export async function getMilyangWeather(): Promise<WeatherNow> {
     const cur = data.current;
     if (!cur || typeof cur.temperature_2m !== "number") return unavailableWeather();
 
-    const isDay = (cur.is_day ?? 1) === 1;
+    // 관측 시점 is_day 는 새벽 관측값일 수 있으므로 현재 시각으로 다시 판정
+    const now = new Date();
+    const reportedIsDay = (cur.is_day ?? 1) === 1;
     const code = typeof cur.weather_code === "number" ? cur.weather_code : 0;
-    const { kind, label, icon } = describeWeatherCode(code, isDay);
     const sunrise = data.daily?.sunrise?.[0] ?? null;
     const sunset = data.daily?.sunset?.[0] ?? null;
-    const phase = resolvePhase(new Date(), sunrise, sunset, isDay);
+    const isDay = isDaylightNow(now, sunrise, sunset, reportedIsDay);
+    const { kind, label, icon } = describeWeatherCode(code, isDay);
+    const phase = resolvePhase(now, sunrise, sunset, isDay);
 
     return {
       place: MILYANG.place,
