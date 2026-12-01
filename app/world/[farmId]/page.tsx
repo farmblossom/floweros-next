@@ -74,6 +74,8 @@ interface HotspotInfo {
 
 const LOOK_STORAGE_KEY = "floweros:visitor-look";
 const POSE_STORAGE_KEY = "floweros:visitor-pose";
+/** 입장 카드를 한 번이라도 거쳤는지 — 신월리·덕산리 어느 농장에서도 다시 묻지 않는다 */
+const CONFIGURED_STORAGE_KEY = "floweros:visitor-configured";
 
 type ViewMode = "3d" | "2d";
 
@@ -125,21 +127,30 @@ export default function WorldPage({ params }: { params: Promise<{ farmId: string
     return () => mq.removeEventListener("change", on);
   }, []);
 
-  // 저장해 둔 내 모습·닉네임 불러오기 — 이름이 없으면 입장 카드를 연다
+  // 저장해 둔 내 모습·닉네임 불러오기 — 한 번 설정했으면 어느 농장에서도 다시 묻지 않는다
   useEffect(() => {
     let saved: VisitorLook | null = null;
+    let configured = false;
     try {
       const raw = window.localStorage.getItem(LOOK_STORAGE_KEY);
       if (raw) saved = safeLook(JSON.parse(raw));
       const savedPose = window.localStorage.getItem(POSE_STORAGE_KEY);
       if (savedPose) setPose(safePose(savedPose));
+      configured = window.localStorage.getItem(CONFIGURED_STORAGE_KEY) === "1";
     } catch {
       /* 저장된 값이 깨졌으면 기본값으로 */
     }
-    if (saved?.name) {
-      setLook(saved);
-      return;
+    if (saved) setLook(saved);
+    // 예전 방문에서 닉네임을 저장해 두었으면 이미 설정을 마친 것으로 본다
+    if (!configured && saved?.name.trim()) {
+      configured = true;
+      try {
+        window.localStorage.setItem(CONFIGURED_STORAGE_KEY, "1");
+      } catch {
+        /* 저장 못 해도 이번 방문은 그대로 */
+      }
     }
+    if (configured) return;
     // 3D가 한 번 그려진 뒤 입장 카드를 띄운다
     const id = window.setTimeout(() => setSetupMode("entry"), 650);
     return () => window.clearTimeout(id);
@@ -150,10 +161,23 @@ export default function WorldPage({ params }: { params: Promise<{ farmId: string
     setSetupMode(null);
     try {
       window.localStorage.setItem(LOOK_STORAGE_KEY, JSON.stringify(next));
+      window.localStorage.setItem(CONFIGURED_STORAGE_KEY, "1");
     } catch {
       /* 저장 못 해도 이번 방문은 그대로 */
     }
   }, []);
+
+  // 입장 카드를 닫기만 해도 저장된 모습으로 기억해 둔다 (다음 농장에서 다시 묻지 않게)
+  const closeSetup = useCallback(
+    (draft?: VisitorLook) => {
+      if (setupMode === "entry") {
+        saveLook(draft ?? look);
+        return;
+      }
+      setSetupMode(null);
+    },
+    [setupMode, look, saveLook]
+  );
 
   const changePose = useCallback((next: VisitorPose) => {
     setPose(next);
@@ -440,7 +464,7 @@ export default function WorldPage({ params }: { params: Promise<{ farmId: string
         mode={setupMode ?? "edit"}
         initial={look}
         onSave={saveLook}
-        onClose={() => setSetupMode(null)}
+        onClose={closeSetup}
       />
 
       {/* 📷 사진 찍기 · 포토존 · 전체 보기 */}

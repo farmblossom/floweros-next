@@ -14,7 +14,8 @@ interface VisitorSetupProps {
   mode: "entry" | "edit";
   initial: VisitorLook;
   onSave: (look: VisitorLook) => void;
-  onClose: () => void;
+  /** 닫기 — 입장 카드에서는 지금 고른 모습을 그대로 넘겨 저장하게 한다 */
+  onClose: (draft?: VisitorLook) => void;
 }
 
 /**
@@ -38,15 +39,20 @@ export default function VisitorSetup({ open, mode, initial, onSave, onClose }: V
 
   if (!open) return null;
 
+  const draft = (): VisitorLook => ({
+    ...DEFAULT_LOOK,
+    name: name.trim().slice(0, 12),
+    type,
+    shirt,
+    strawHat,
+  });
+
   const submit = () => {
-    onSave({
-      ...DEFAULT_LOOK,
-      name: name.trim().slice(0, 12),
-      type,
-      shirt,
-      strawHat,
-    });
+    onSave(draft());
   };
+
+  // 닫아도 지금 고른 모습은 남긴다 (입장 카드에서만)
+  const close = () => onClose(mode === "entry" ? draft() : undefined);
 
   return (
     <div
@@ -67,7 +73,7 @@ export default function VisitorSetup({ open, mode, initial, onSave, onClose }: V
             </p>
           </div>
           <button
-            onClick={onClose}
+            onClick={close}
             className="p-1.5 -mr-1 rounded-full text-white/60 hover:bg-white/10"
             aria-label="입장 카드 닫기"
           >
@@ -168,10 +174,10 @@ export default function VisitorSetup({ open, mode, initial, onSave, onClose }: V
 
         <div className="px-4 pt-3.5 pb-4 flex items-center gap-2">
           <button
-            onClick={onClose}
+            onClick={close}
             className="px-3 py-2.5 rounded-xl bg-white/8 text-white/75 text-[12px] font-semibold hover:bg-white/14"
           >
-            {mode === "entry" ? "그냥 둘러보기" : "닫기"}
+            {mode === "entry" ? "이대로 둘러보기" : "닫기"}
           </button>
           <button
             onClick={submit}
