@@ -325,6 +325,11 @@ export default function FarmDog({
           onPointerOver={handleOver}
           onPointerOut={handleOut}
         >
+          {/* 넓은 터치 영역 — 밭 전체가 보이는 화면에서도 강아지를 손가락으로 누를 수 있게 */}
+          <mesh position={[0, 0.42, 0]}>
+            <sphereGeometry args={[1.05, 8, 6]} />
+            <meshBasicMaterial transparent opacity={0} depthWrite={false} colorWrite={false} />
+          </mesh>
           {/* 그림자 */}
           <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.02, 0]}>
             <circleGeometry args={[0.62, 16]} />
