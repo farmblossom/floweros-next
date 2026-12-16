@@ -13,6 +13,8 @@ export interface WorldSpace {
   emoji: string;
   blurb: string;
   accent: string;
+  /** 외부 공개 목록(선택 화면·공간 이동·스탬프)에서 감춘 공간 — 링크를 아는 사람만 드나든다 */
+  hidden?: boolean;
 }
 
 export const WORLD_SPACES: WorldSpace[] = [
@@ -42,8 +44,12 @@ export const WORLD_SPACES: WorldSpace[] = [
     emoji: "🤖",
     blurb: "찾아가는 진로체험",
     accent: "#7fb04d",
+    hidden: true,
   },
 ];
+
+/** 외부에 노출하는 공간 — `hidden` 표시가 없는 곳만 선택 화면·공간 이동·스탬프에 나온다 */
+export const PUBLIC_SPACES: WorldSpace[] = WORLD_SPACES.filter((s) => !s.hidden);
 
 /** 팀 이름표(NFC)가 붙은 링크 — 공간을 옮겨 다녀도 팀 표시가 따라간다 */
 export function spaceHref(space: WorldSpace, team: string | null) {
@@ -215,16 +221,19 @@ export const SPACE_MISSIONS: Record<SpaceId, SpaceMission> = {
   },
 };
 
-export const STAMP_ORDER: SpaceId[] = ["sinwol", "deoksan", "class"];
+/** 공개된 두 농장만 스탬프 대상 — 감춘 공간은 미션·스탬프에서 빠진다 */
+export const STAMP_ORDER: SpaceId[] = PUBLIC_SPACES.map((s) => s.id);
 
-/** 스탬프 3개 완성 — 비밀 엽서·체험 혜택 안내 */
+/** 스탬프를 모두 모았을 때 — 비밀 엽서·체험 혜택 안내 */
+export const STAMP_TOTAL = STAMP_ORDER.length;
+
 export const STAMP_REWARD = {
-  title: "스탬프 3개 완성!",
+  title: `스탬프 ${STAMP_TOTAL}개 완성!`,
   subtitle: "꽃폈네 비밀 엽서를 받을 자격을 얻었어요 🌱",
   lines: [
-    "체험교실에 오면 스탬프 엽서와 씨감자 500g을 드려요 (방문체험 1인 10,000원 기준)",
+    "신월리·덕산리 농장에서 스탬프 엽서와 씨감자 500g을 드려요 (방문체험 1인 10,000원 기준)",
     "2027 봄감자 스토리박스에 손편지 엽서를 함께 넣어 드려요",
-    "FM 쩡이에게 \"스탬프 3개\"라고 말하면 비밀 엽서를 바로 받을 수 있어요",
+    `FM 쩡이에게 "스탬프 ${STAMP_TOTAL}개"라고 말하면 비밀 엽서를 바로 받을 수 있어요`,
   ],
   footnote: "혜택 내용은 농장 사정에 따라 조정될 수 있어요.",
 };

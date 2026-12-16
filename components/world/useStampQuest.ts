@@ -3,9 +3,10 @@ import { useCallback, useEffect, useState } from "react";
 import { STAMP_ORDER, type SpaceId } from "./world-meta";
 
 /**
- * 3곳 투어 스탬프 퀘스트 · 농장 도감 — 로그인 없이 이 기기(localStorage)에만 저장한다.
- * 신월리·덕산리·체험교실을 옮겨 다니며 미션을 풀어도 값이 유지되도록
+ * 투어 스탬프 퀘스트 · 농장 도감 — 로그인 없이 이 기기(localStorage)에만 저장한다.
+ * 공개된 신월리·덕산리 농장을 옮겨 다니며 미션을 풀어도 값이 유지되도록
  * window 이벤트로 같은 탭의 다른 컴포넌트와도 맞춘다.
+ * (감춘 공간의 스탬프는 STAMP_ORDER에 없어 읽을 때 걸러진다.)
  */
 
 const KEY_STAMPS = "floweros:stamp-quest";

@@ -4,7 +4,7 @@ import Link from "next/link";
 export const metadata: Metadata = {
   title: "3D 가상농장 — 농장 선택",
   description:
-    "밀양 초동면의 신월리 농장과 덕산 농장, AI·농업 체험교실 중 한 곳을 골라 3D로 둘러보세요.",
+    "밀양 초동면의 두 농장, 신월리 농장과 덕산 농장 중 하나를 골라 3D로 산책해 보세요.",
   alternates: { canonical: "/world" },
   openGraph: {
     title: "꽃폈네 3D 시뮬레이션 농장",
@@ -60,22 +60,6 @@ const FARMS = [
     accent: "#d9a86a",
     href: "/world/deoksan",
   },
-  {
-    id: "class",
-    name: "AI·농업 체험교실",
-    english: "Classroom",
-    emoji: "🤖",
-    address: "찾아가는 AI·농업 진로체험",
-    note: "칠판을 누르면 오늘 수업이 열리는 3D 교실입니다. 칠판 앞 단체사진과 방명록, 3곳 스탬프 미션까지 이어집니다.",
-    tags: ["칠판 수업 안내", "단체사진", "방명록"],
-    /** 카드 배경 — 칠판 초록 */
-    cardBg: "bg-[#2f4a2a]",
-    cardText: "text-white",
-    subText: "text-white/75",
-    tagClass: "bg-white/12 text-white/90",
-    accent: "#f4d06f",
-    href: "/world/class",
-  },
 ] as const;
 
 export default function WorldChooserPage() {
@@ -110,18 +94,18 @@ export default function WorldChooserPage() {
             className="text-[24px] font-bold leading-[1.3] tracking-[-0.02em] text-on-surface sm:text-[34px] sm:leading-[1.26]"
             style={{ wordBreak: "keep-all" }}
           >
-            어느 공간으로 들어갈까요?
+            어느 농장으로 들어갈까요?
           </h1>
           <p
             className="mt-3 text-[13px] leading-relaxed text-on-surface-variant sm:text-[14.5px]"
             style={{ wordBreak: "keep-all" }}
           >
-            같은 마을, 다른 계절입니다. 걸어 보고 싶은 밭이나 교실을 골라 주세요.
+            같은 마을, 다른 계절입니다. 걸어 보고 싶은 밭을 골라 주세요.
           </p>
         </header>
 
         {/* 농장 카드 */}
-        <div className="mt-8 grid grid-cols-1 gap-4 sm:mt-10 sm:grid-cols-2 sm:gap-5 lg:grid-cols-3">
+        <div className="mt-8 grid grid-cols-1 gap-4 sm:mt-10 sm:grid-cols-2 sm:gap-5">
           {FARMS.map((farm, i) => (
             <Link
               key={farm.id}
@@ -152,7 +136,7 @@ export default function WorldChooserPage() {
 
               <div className="relative">
                 <span className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[10.5px] font-semibold tracking-wide backdrop-blur-sm ${farm.tagClass}`}>
-                  <span aria-hidden>{farm.emoji}</span>0{i + 1} / {farm.id === "class" ? "SPACE" : "FARM"}
+                  <span aria-hidden>{farm.emoji}</span>0{i + 1} / FARM
                 </span>
                 <h2 className="mt-4 text-[21px] font-bold leading-snug tracking-[-0.01em] sm:mt-5 sm:text-[26px]">
                   {farm.name}

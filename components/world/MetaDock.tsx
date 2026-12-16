@@ -3,9 +3,11 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import {
   COLLECTION_ITEMS,
+  PUBLIC_SPACES,
   SPACE_MISSIONS,
   STAMP_ORDER,
   STAMP_REWARD,
+  STAMP_TOTAL,
   WORLD_SPACES,
   spaceHref,
   teamLabel,
@@ -88,7 +90,7 @@ export default function MetaDock({
           icon="military_tech"
           label="스탬프"
           active={panel === "stamps"}
-          badge={`${stampCount}/3`}
+          badge={`${stampCount}/${STAMP_TOTAL}`}
           highlight={quest.allDone && !quest.rewardSeen}
           onClick={() => toggle("stamps")}
         />
@@ -118,7 +120,7 @@ export default function MetaDock({
           ) : null}
 
           <div className="flex flex-col gap-1">
-            {WORLD_SPACES.map((s) => {
+            {PUBLIC_SPACES.map((s) => {
               const here = s.id === space;
               return (
                 <Link
@@ -163,9 +165,9 @@ export default function MetaDock({
         <div className="absolute left-[58px] top-[100px] z-30 max-h-[calc(100dvh-150px)] w-[min(292px,calc(100vw-72px))] overflow-y-auto rounded-2xl border border-white/15 bg-[#1b2018]/94 p-2 text-white shadow-2xl backdrop-blur-md sm:left-[74px] sm:top-[92px]">
           <div className="flex items-center gap-1 px-1.5 py-1">
             <span className="material-symbols-outlined text-[14px] text-[#f4d06f]">military_tech</span>
-            <span className="flex-1 text-[11.5px] font-bold">3곳 투어 스탬프</span>
+            <span className="flex-1 text-[11.5px] font-bold">{STAMP_TOTAL}곳 투어 스탬프</span>
             <span className="rounded-full bg-white/12 px-1.5 py-0.5 text-[9.5px] font-bold text-[#f4d06f]">
-              {stampCount}/3
+              {stampCount}/{STAMP_TOTAL}
             </span>
             <button
               onClick={() => setPanel(null)}
