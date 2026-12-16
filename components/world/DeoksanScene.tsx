@@ -4,6 +4,7 @@ import { Html, OrbitControls, PerspectiveCamera, Text } from "@react-three/drei"
 import * as THREE from "three";
 import type { ThreeEvent } from "@react-three/fiber";
 import WorldHotspot from "./WorldHotspot";
+import InfoBoard from "./InfoBoard";
 import NpcFigure from "./NpcFigure";
 import FarmDog from "./FarmDog";
 import { FARM_NPCS } from "./farm-npcs";
@@ -25,6 +26,8 @@ interface DeoksanSceneProps {
   photoMode?: boolean;
   orbitTarget?: [number, number, number];
   onPhotoSpotSelect?: (id: string) => void;
+  /** 안내판을 누르면 농장 소개·스토리박스·체험 안내 팝업 */
+  onInfoBoardOpen?: () => void;
   /** 세로(모바일) 화면 — 카메라를 뒤로 물린다 */
   portrait?: boolean;
 }
@@ -407,6 +410,7 @@ export default function DeoksanScene({
   photoMode = false,
   orbitTarget = [0, 0.5, 2.5],
   onPhotoSpotSelect,
+  onInfoBoardOpen,
   portrait = false,
 }: DeoksanSceneProps) {
   const npcs = FARM_NPCS.deoksan;
@@ -438,6 +442,15 @@ export default function DeoksanScene({
       />
 
       <HorizonGround y={-0.4} color="#547331" />
+
+      {/* 농장 안내판 — 누르면 소개·스토리박스·체험 안내 (추가물, 기존 배치 그대로) */}
+      <InfoBoard
+        position={[-5.1, 0, 10.9]}
+        rotationY={0.3}
+        title="덕산 농장"
+        onSelect={() => onInfoBoardOpen?.()}
+        hidden={photoMode}
+      />
       <MountainRidge radiusBase={70} heightBase={12} />
 
       {/* 평탄한 감자밭 */}

@@ -5,6 +5,14 @@ import dynamic from "next/dynamic";
 import * as THREE from "three";
 import WorldHUD from "@/components/world/WorldHUD";
 import VisitorSetup from "@/components/world/VisitorSetup";
+import MetaDock from "@/components/world/MetaDock";
+import GuideBubble from "@/components/world/GuideBubble";
+import FarmInfoModal from "@/components/world/FarmInfoModal";
+import InquiryBoard from "@/components/world/InquiryBoard";
+import { FARM_NPCS } from "@/components/world/farm-npcs";
+import { useStampQuest } from "@/components/world/useStampQuest";
+import { parseTeamCode, teamLabel, type InfoTab, type SpaceId } from "@/components/world/world-meta";
+import type { InquiryCategory } from "@/components/world/inquiry-store";
 import {
   AVATAR_TYPES,
   DEFAULT_LOOK,
@@ -105,6 +113,49 @@ export default function WorldPage({ params }: { params: Promise<{ farmId: string
   const captureRef = useRef<(() => string | null) | null>(null);
   const [sunDir, setSunDir] = useState<[number, number, number] | null>(null);
   const { weather } = useWeather();
+
+  // 메타버스 HUD — 팀 이름표(NFC) · 공간 이동 · 스탬프/도감 · 안내판 · 문의 게시판
+  const [team, setTeam] = useState<string | null>(null);
+  const [infoTab, setInfoTab] = useState<InfoTab | null>(null);
+  const [inquiry, setInquiry] = useState<{
+    open: boolean;
+    tab: "inquiry" | "guestbook";
+    category?: InquiryCategory;
+    message?: string;
+  }>({ open: false, tab: "inquiry" });
+  const quest = useStampQuest();
+
+  // `?team=01` — NFC 이름표로 들어온 팀 구역 표시 (로그인 없이 URL 파라미터만)
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    setTeam(parseTeamCode(params.get("team")));
+  }, []);
+
+  const openInquiry = useCallback(
+    (tab: "inquiry" | "guestbook" = "inquiry", category?: InquiryCategory, message?: string) => {
+      setInquiry({ open: true, tab, category, message });
+    },
+    []
+  );
+
+  // 지기를 누르면 도감이 채워지고, FM 쩡이는 문의 게시판으로 이어진다
+  const handleTalk = useCallback(
+    (id: string | null) => {
+      if (id === "fm-jjeongi") {
+        openInquiry("inquiry");
+        return;
+      }
+      setActiveNpc(id);
+      if (id) quest.collectCharacter(id);
+    },
+    [openInquiry, quest]
+  );
+
+  // 구역 안내 지기 — 신월리는 퍼뜨기, 덕산은 쑤담이
+  const guide = useMemo(() => {
+    const list = FARM_NPCS[farmId as "sinwol" | "deoksan"] ?? [];
+    return list.find((n) => n.main) ?? list[0] ?? null;
+  }, [farmId]);
 
   // 실제 태양 궤적 (동→남→서) — 서버 프리렌더 시각에 고정되지 않도록 마운트 후 계산
   useEffect(() => {
@@ -310,7 +361,8 @@ export default function WorldPage({ params }: { params: Promise<{ farmId: string
               walkMode={walkMode}
               playerRef={playerRef}
               activeId={activeNpc}
-              onTalk={setActiveNpc}
+              onTalk={handleTalk}
+              onInfoBoardOpen={() => setInfoTab("intro")}
               photoSpot={photoSpot}
               photoExtras={photoExtras}
               photoMode={!!photoSpot || cameraBusy}
@@ -324,7 +376,8 @@ export default function WorldPage({ params }: { params: Promise<{ farmId: string
               walkMode={walkMode}
               playerRef={playerRef}
               activeId={activeNpc}
-              onTalk={setActiveNpc}
+              onTalk={handleTalk}
+              onInfoBoardOpen={() => setInfoTab("intro")}
               photoSpot={photoSpot}
               photoExtras={photoExtras}
               photoMode={!!photoSpot || cameraBusy}
@@ -378,6 +431,55 @@ export default function WorldPage({ params }: { params: Promise<{ farmId: string
 
       {/* 동서남북 나침반 */}
       <Compass yawRef={compassRef} />
+
+      {/* 🏷️ 팀 구역 배터 — ?team=01 (NFC 이름표) */}
+      {team && !hotspot ? (
+        <div className="absolute left-1/2 top-[96px] z-20 flex -translate-x-1/2 items-center gap-1.5 rounded-full border border-white/40 bg-white/92 py-1 pl-2 pr-1 shadow-lg backdrop-blur-sm sm:top-[88px]">
+          <button
+            onClick={() => setInfoTab("intro")}
+            className="flex items-center gap-1.5 text-[10.5px] font-extrabold text-[#2f4a2a]"
+            aria-label={`${teamLabel(team)} 안내 보기`}
+          >
+            <span className="material-symbols-outlined text-[14px] text-[#7fae4d]">badge</span>
+            <span className="whitespace-nowrap">{teamLabel(team)}</span>
+            <span className="hidden whitespace-nowrap text-[9px] font-bold text-[#8a8574] sm:inline">
+              NFC 이름표
+            </span>
+          </button>
+          <button
+            onClick={() => setTeam(null)}
+            aria-label="팀 배너 닫기"
+            className="flex h-4 w-4 items-center justify-center rounded-full bg-[#eae3d2] text-[#6e6a5a]"
+          >
+            <span className="material-symbols-outlined text-[11px]">close</span>
+          </button>
+        </div>
+      ) : null}
+
+      {/* 🧭 메타버스 아이콘 메뉴 — 옷·모자 · 공간 이동 · 스탬프/도감 · 문의 */}
+      {!photoSpot ? (
+        <MetaDock
+          space={farmId as SpaceId}
+          team={team}
+          quest={quest}
+          onOutfit={() => setSetupMode("edit")}
+          onInquiry={(tab, category) => openInquiry(tab, category)}
+        />
+      ) : null}
+
+      {/* 💬 구역 지기 안내 말풍선 (퍼뜨기·쑤담이) */}
+      {guide ? (
+        <GuideBubble
+          name={guide.name}
+          role={guide.role}
+          image={guide.textureUrl}
+          accent={guide.accent}
+          lines={guide.lines}
+          hidden={!!photoSpot || walkMode || !!hotspot}
+          onOpenInfo={(tab) => setInfoTab(tab ?? "intro")}
+          onInquiry={() => openInquiry("inquiry")}
+        />
+      ) : null}
 
       {/* 🧍 서기 · 🪑 앉기 · 🌱 구부리기 — 방문자 자세 */}
       <div className="absolute right-3 bottom-[156px] z-20 flex items-center gap-0.5 p-1 rounded-full bg-black/50 backdrop-blur-sm sm:right-4 sm:bottom-[164px]">
@@ -602,6 +704,30 @@ export default function WorldPage({ params }: { params: Promise<{ farmId: string
           setShot(null);
           window.setTimeout(takePhoto, 120);
         }}
+      />
+
+      {/* 📋 농장 안내판 — 농장 소개 · 스토리박스 · 체험 안내 */}
+      <FarmInfoModal
+        open={infoTab !== null}
+        space={farmId as SpaceId}
+        team={team}
+        initialTab={infoTab ?? "intro"}
+        onClose={() => setInfoTab(null)}
+        onInquiry={(category) => {
+          setInfoTab(null);
+          openInquiry("inquiry", category);
+        }}
+      />
+
+      {/* 💬 FM 쩡이에게 문의하기 · 방명록 */}
+      <InquiryBoard
+        open={inquiry.open}
+        initialTab={inquiry.tab}
+        space={farmId as SpaceId}
+        team={team}
+        initialCategory={inquiry.category}
+        initialMessage={inquiry.message}
+        onClose={() => setInquiry((v) => ({ ...v, open: false }))}
       />
     </div>
   );

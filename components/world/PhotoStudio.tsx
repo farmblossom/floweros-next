@@ -172,10 +172,12 @@ interface PhotoStudioProps {
   spotLabel?: string | null;
   onClose: () => void;
   onRetake: () => void;
+  /** 체험교실 — 사진을 찍은 김에 방명록으로 이어 가기 */
+  onGuestbook?: () => void;
 }
 
 /** 📷 사진 찍기 결과 미리보기 — 프레임 고르고 PNG 로 저장 */
-export default function PhotoStudio({ raw, farmName, spotLabel, onClose, onRetake }: PhotoStudioProps) {
+export default function PhotoStudio({ raw, farmName, spotLabel, onClose, onRetake, onGuestbook }: PhotoStudioProps) {
   const [style, setStyle] = useState<PhotoFrameStyle>("polaroid");
   const [composed, setComposed] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -259,6 +261,16 @@ export default function PhotoStudio({ raw, farmName, spotLabel, onClose, onRetak
               </button>
             ))}
           </div>
+
+          {onGuestbook ? (
+            <button
+              onClick={onGuestbook}
+              className="mt-2 flex w-full items-center justify-center gap-1.5 rounded-xl border border-white/25 bg-white/10 px-3 py-2 text-[11px] font-bold text-white/90 hover:bg-white/20"
+            >
+              <span className="material-symbols-outlined text-[14px]">auto_stories</span>
+              이 사진 추억으로 방명록에 한 줄 남기기
+            </button>
+          ) : null}
         </div>
 
         <div className="px-3 pb-3 pt-2 flex items-center gap-2">

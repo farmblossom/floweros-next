@@ -4,6 +4,7 @@ import { OrbitControls, PerspectiveCamera } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import WorldHotspot from "./WorldHotspot";
+import InfoBoard from "./InfoBoard";
 import NpcFigure from "./NpcFigure";
 import { FARM_NPCS } from "./farm-npcs";
 import { sinwolHeight, terrainPatchGeometry, type PlayerPosition } from "./terrain";
@@ -24,6 +25,8 @@ interface SinwolSceneProps {
   photoMode?: boolean;
   orbitTarget?: [number, number, number];
   onPhotoSpotSelect?: (id: string) => void;
+  /** 안내판을 누르면 농장 소개·스토리박스·체험 안내 팝업 */
+  onInfoBoardOpen?: () => void;
   /** 세로(모바일) 화면 — 카메라를 뒤로 물린다 */
   portrait?: boolean;
 }
@@ -375,6 +378,7 @@ export default function SinwolScene({
   photoMode = false,
   orbitTarget = [0, 1, 2],
   onPhotoSpotSelect,
+  onInfoBoardOpen,
   portrait = false,
 }: SinwolSceneProps) {
   const npcs = FARM_NPCS.sinwol;
@@ -427,6 +431,15 @@ export default function SinwolScene({
       ))}
 
       <LampPost position={[-11.2, sinwolHeight(-11.2, 9.6), 9.6]} />
+
+      {/* 농장 안내판 — 누르면 소개·스토리박스·체험 안내 (추가물, 기존 배치 그대로) */}
+      <InfoBoard
+        position={[-13.1, sinwolHeight(-13.1, 10.1), 10.1]}
+        rotationY={0.72}
+        title="신월리 농장"
+        onSelect={() => onInfoBoardOpen?.()}
+        hidden={photoMode}
+      />
 
       {/* 남동쪽 모서리 — 커다란 팽나무 그늘 쉼터 */}
       <ZelkovaShade position={[15.4, sinwolHeight(15.4, 15.0), 15.0]} />
