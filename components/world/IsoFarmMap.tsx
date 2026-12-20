@@ -17,7 +17,7 @@ const clamp = (n: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, n
 const HOTSPOTS: Record<Farm, { id: string; x: number; y: number; label: string; category: string; title: string; body: string; status: string }[]> = {
   sinwol: [
     { id: "new-field", x: 5, y: 5, label: "조성 기록", category: "농장 일지", title: "조성 과정을 기록합니다", body: "정리 전후 사진과 작업 내용, 계획 변경 사항을 시간순으로 모을 수 있는 자리입니다. 현재 임업분석 기반 컨셉 맵입니다.", status: "구현 예정" },
-    { id: "orchard", x: 9, y: 6, label: "나무 조성예정지", category: "과원 관리", title: "나무 조성예정지", body: "밤나무·상수리나무를 심을 자리입니다. 식재 위치·품종·정식 시기, 생육 관찰 기록을 실제 자료와 연결할 예정입니다.", status: "설계 중" },
+    { id: "orchard", x: 9, y: 6, label: "자두밭 40주", category: "과원 관리", title: "자두밭 40주 (2026-12-20 실식재)", body: "동양자두 24주(4열×6주) + 서양자두 서3 8주 + 동쪽 띠 8주 = 40주를 심었습니다. 밭 테두리에는 쥐똥나무 120주 생울타리, 북쪽 경사지에는 방아 군락·남쪽 경사지에는 맥문동 꽃길을 2027년 3월 식재 예정입니다.", status: "실식재 완료" },
     { id: "water", x: 11, y: 9, label: "용수 점검", category: "현장 관리", title: "배수·관수 관리", body: "남서향 경사지(10~15도) 지형과 물길을 검토하고 점검 항목을 정리하는 공간입니다.", status: "구현 예정" },
   ],
   deoksan: [

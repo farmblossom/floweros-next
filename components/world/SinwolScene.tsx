@@ -10,6 +10,7 @@ import { FARM_NPCS } from "./farm-npcs";
 import { sinwolHeight, terrainPatchGeometry, type PlayerPosition } from "./terrain";
 import { BroadleafTree, HorizonGround, LampPost, MountainRidge } from "./Scenery";
 import { PhotoSpotSign } from "./Decorations";
+import SinwolOrchard, { SINWOL_ORCHARD_ANCHORS } from "./SinwolOrchard";
 import { spotsFor, extraGatherSlots, PHOTO_EXTRAS, type PhotoExtraId, type PhotoSpot } from "./photo-spots";
 
 interface SinwolSceneProps {
@@ -415,6 +416,8 @@ export default function SinwolScene({
       <MountainRidge />
       <HillyTerrain />
       <RyePaddock />
+      {/* 2026-12-20 최종 실식재 — 자두 40주 · 쥐똥나무 생울타리 120주 · 경사지 예정 구역 */}
+      <SinwolOrchard />
       <RetainingWall />
 
       <GrassTufts />
@@ -459,11 +462,51 @@ export default function SinwolScene({
         <meshStandardMaterial color="#8a7050" roughness={0.92} />
       </mesh>
 
-      {/* 핫스팟 — 실제 임업분석 데이터 반영 (구역 사진 연결 준비) */}
+      {/* 핫스팟 — 2026-12-20 최종 실식재 반영 (구역별) */}
       <WorldHotspot
-        position={[-6.4, sinwolHeight(-6.4, 3.6) + 0.4, 3.6]}
-        label="🌳 나무 조성예정지"
-        info="밤나무·상수리나무를 심을 자리입니다. 개간 구역(0.18ha) 안에서 밤나무(임지생산능력 Ⅱ급지·양토·남서향 경사 10~15도)와 상수리나무를 심을 계획입니다. 지금은 밭 전체에 호밀을 파종해 땅심을 올리는 중이고, 나무는 다음 식재 때 세웁니다."
+        position={[SINWOL_ORCHARD_ANCHORS.orientalPlums[0], sinwolHeight(...SINWOL_ORCHARD_ANCHORS.orientalPlums) + 1.5, SINWOL_ORCHARD_ANCHORS.orientalPlums[1]]}
+        label="🍑 자두밭 · 동양자두 24주"
+        info="2026년 12월 20일 최종 실식재한 동양자두 24주입니다. 서쪽 1열부터 본밭 4열까지 4열 × 6주로, 추희 8주(3년생 3·1년생 5) · 왕자두 8주(3년생 3·1년생 5) · 머큐리 7주 · 피자두 1주로 배치했습니다. 3년생 6주는 금테로 표시했고 키가 크고 가지·수관이 풍성하며, 1년생 18주는 아담한 유목입니다. 서쪽 1열의 1년생 5주는 현장 혼식이라 내년 봄 개화·신초를 확인한 뒤 이름표를 확정합니다."
+        onSelect={onHotspotSelect}
+        hidden={photoMode}
+        playerRef={playerRef}
+      />
+      <WorldHotspot
+        position={[SINWOL_ORCHARD_ANCHORS.westernPlums[0], sinwolHeight(...SINWOL_ORCHARD_ANCHORS.westernPlums) + 1.1, SINWOL_ORCHARD_ANCHORS.westernPlums[1]]}
+        label="🍇 서양자두 서3 8주"
+        info="본밭 4열 오른쪽 5·6열에 심은 서양자두 '서3' 3년생 8주입니다. 5열 상단(북쪽) 3주 · 6열 상단 3주 · 5열 하단(남쪽) 2주로 배치했습니다. 금테에 보라 테두리와 보라빛 꽃·열매로 동양자두와 구분됩니다. 북쪽 입구가 아니라 4열 오른쪽 자리입니다."
+        onSelect={onHotspotSelect}
+        hidden={photoMode}
+        playerRef={playerRef}
+      />
+      <WorldHotspot
+        position={[SINWOL_ORCHARD_ANCHORS.eastBand[0], sinwolHeight(...SINWOL_ORCHARD_ANCHORS.eastBand) + 1.0, SINWOL_ORCHARD_ANCHORS.eastBand[1]]}
+        label="🌳 동쪽 띠 8주 (고정)"
+        info="동쪽 옹벽 안쪽 띠에 고정으로 자리한 8주입니다. 위(북)부터 포포 3주(3년생) · 마가목 2주 · 돌배 2주 · 왕매실 1주. 12월 20일 이식 대상이 아닌 기존 수종으로 그대로 유지합니다."
+        onSelect={onHotspotSelect}
+        hidden={photoMode}
+        playerRef={playerRef}
+      />
+      <WorldHotspot
+        position={[SINWOL_ORCHARD_ANCHORS.hedge[0], sinwolHeight(...SINWOL_ORCHARD_ANCHORS.hedge) + 0.7, SINWOL_ORCHARD_ANCHORS.hedge[1]]}
+        label="🌿 쥐똥나무 생울타리 120주"
+        info="12월 19일 밭 테두리를 따라 심은 쥐똥나무 120주 생울타리입니다. 경작지 가장자리를 낮게 둘러 바람을 막고 밭의 경계를 알려 줍니다. 이식·관리할 때 밟지 않게 주의해 주세요."
+        onSelect={onHotspotSelect}
+        hidden={photoMode}
+        playerRef={playerRef}
+      />
+      <WorldHotspot
+        position={[SINWOL_ORCHARD_ANCHORS.northZone[0], sinwolHeight(...SINWOL_ORCHARD_ANCHORS.northZone) + 1.0, SINWOL_ORCHARD_ANCHORS.northZone[1]]}
+        label="🌱 방아(배초향) 군락 · 3월 예정"
+        info="북쪽 경사지에 2027년 3월 심을 예정인 방아(배초향) 군락 자리입니다. 아직 심기 전이라 은은한 초록 점선 구역과 예정 팻말로만 표시해 두었습니다. 실제로 심긴 자두밭·쥐똥나무와는 다릅니다."
+        onSelect={onHotspotSelect}
+        hidden={photoMode}
+        playerRef={playerRef}
+      />
+      <WorldHotspot
+        position={[SINWOL_ORCHARD_ANCHORS.southZone[0], sinwolHeight(...SINWOL_ORCHARD_ANCHORS.southZone) + 0.6, SINWOL_ORCHARD_ANCHORS.southZone[1]]}
+        label="💜 맥문동 꽃길 · 3월 예정"
+        info="남쪽 경사지에 2027년 3월 심을 예정인 맥문동 꽃길 자리입니다. 아직 심기 전이라 은은한 보라 점선 구역과 예정 팻말로만 표시해 두었습니다. 실제로 심긴 자두밭·쥐똥나무와는 다릅니다."
         onSelect={onHotspotSelect}
         hidden={photoMode}
         playerRef={playerRef}
@@ -496,14 +539,6 @@ export default function SinwolScene({
         position={[15.4, sinwolHeight(15.4, 15.0) + 1.2, 15.0]}
         label="🌳 팽나무 그늘 쉼터"
         info="신월리 농장 남동쪽 모서리의 큰 팽나무. 잎이 넓게 퍼져 한여름에도 시원한 그늘을 만들어 줍니다. 그 아래 평상에 앉아 밭을 바라보며 쉬어 가세요."
-        onSelect={onHotspotSelect}
-        hidden={photoMode}
-        playerRef={playerRef}
-      />
-      <WorldHotspot
-        position={[-5, 0.7, -10]}
-        label="🍑 자두 유목 자리"
-        info="자두 어린 나무를 심을 자리입니다. 지금은 밭 전체에 호밀을 파종해 땅을 살리는 중이고, 자두나무는 다음 식재 때 세웁니다."
         onSelect={onHotspotSelect}
         hidden={photoMode}
         playerRef={playerRef}
