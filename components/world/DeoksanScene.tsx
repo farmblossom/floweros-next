@@ -445,8 +445,8 @@ export default function DeoksanScene({
 
       {/* 농장 안내판 — 누르면 소개·스토리박스·체험 안내 (추가물, 기존 배치 그대로) */}
       <InfoBoard
-        position={[-5.1, 0, 10.9]}
-        rotationY={0.3}
+        position={[3.4, 0, 12.3]}
+        rotationY={-0.3}
         title="덕산 농장"
         onSelect={() => onInfoBoardOpen?.()}
         hidden={photoMode}

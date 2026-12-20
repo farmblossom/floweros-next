@@ -437,8 +437,8 @@ export default function SinwolScene({
 
       {/* 농장 안내판 — 누르면 소개·스토리박스·체험 안내 (추가물, 기존 배치 그대로) */}
       <InfoBoard
-        position={[-13.1, sinwolHeight(-13.1, 10.1), 10.1]}
-        rotationY={0.72}
+        position={[-8.6, sinwolHeight(-8.6, 10.0), 10.0]}
+        rotationY={0.7}
         title="신월리 농장"
         onSelect={() => onInfoBoardOpen?.()}
         hidden={photoMode}

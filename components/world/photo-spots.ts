@@ -99,7 +99,7 @@ export const PHOTO_SPOTS: PhotoSpot[] = [
     eye: [9.9, 20.1],
     eyeHeight: 1.62,
     targetHeight: 0.9,
-    sign: { x: 10.4, z: 14.6, rotY: 2.4 },
+    sign: { x: 10.4, z: 14.6, rotY: 0.1 },
   }),
   /* ── 덕산농장 ────────────────────────────────────────────── */
   spot("deoksan", "deoksan-arch", "🚪 덕산농장 입구 아치", "‘꽃폈네 덕산농장’ 아치 간판 배경", {

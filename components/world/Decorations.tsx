@@ -274,19 +274,20 @@ export function PhotoSpotSign({
           <meshStandardMaterial color="#8a6640" roughness={0.92} />
         </mesh>
       ))}
-      {/* 판 */}
+      {/* 판 몸통 — 갈색 나무 테두리 */}
       <mesh position={[0, 1.02, 0]} castShadow>
-        <boxGeometry args={[1.14, 0.62, 0.06]} />
-        {tex ? (
-          <meshStandardMaterial map={tex} roughness={0.78} />
-        ) : (
-          <meshStandardMaterial color="#f5ecd8" roughness={0.8} />
-        )}
-      </mesh>
-      {/* 판 테두리 */}
-      <mesh position={[0, 1.02, -0.045]}>
-        <boxGeometry args={[1.2, 0.68, 0.04]} />
+        <boxGeometry args={[1.2, 0.68, 0.06]} />
         <meshStandardMaterial color="#6b4a2a" roughness={0.9} />
+      </mesh>
+      {/* 앞면(+Z) 인쇄 */}
+      <mesh position={[0, 1.02, 0.034]}>
+        <planeGeometry args={[1.1, 0.55]} />
+        <meshStandardMaterial map={tex ?? undefined} color={tex ? "#ffffff" : "#f5ecd8"} roughness={0.78} />
+      </mesh>
+      {/* 뒷면(-Z) 인쇄 — Y축 180° 회전해 글씨가 좌우 뒤집히지 않게 */}
+      <mesh position={[0, 1.02, -0.034]} rotation={[0, Math.PI, 0]}>
+        <planeGeometry args={[1.1, 0.55]} />
+        <meshStandardMaterial map={tex ?? undefined} color={tex ? "#ffffff" : "#f5ecd8"} roughness={0.78} />
       </mesh>
     </group>
   );
